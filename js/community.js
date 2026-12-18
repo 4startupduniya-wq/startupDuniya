@@ -42,12 +42,6 @@
   const sk = (n = 3) => Array.from({ length: n }, () => '<div class="cxpost" style="animation:none"><span class="cxsk" style="height:44px;width:60%;margin-bottom:14px"></span><span class="cxsk" style="height:22px;width:85%;margin-bottom:10px"></span><span class="cxsk" style="height:60px"></span></div>').join("");
   const NOGAMES = () => /^(no|n|false|0|off|hide|hidden)$/i.test((window.CMS && CMS.s && CMS.s["community.show_games"]) || "");
 
-  /* ---------- little motion helpers ---------- */
-  function ripple(el, e) { if (matchMedia("(prefers-reduced-motion: reduce)").matches || el.classList.contains("busy")) return; const r = el.getBoundingClientRect(), s = document.createElement("i"), d = Math.max(r.width, r.height) * 2; s.className = "cxrip"; s.style.cssText = `width:${d}px;height:${d}px;left:${(e.clientX || r.left + r.width / 2) - r.left - d / 2}px;top:${(e.clientY || r.top + r.height / 2) - r.top - d / 2}px`; el.classList.add("cxrip-host"); el.appendChild(s); setTimeout(() => s.remove(), 650); }
-  function burst(b) { if (matchMedia("(prefers-reduced-motion: reduce)").matches) return; for (let i = 0; i < 8; i++) { const s = document.createElement("i"), a = (i / 8) * 6.283; s.className = "cxspark"; s.style.cssText = `--x:${Math.cos(a) * 26}px;--y:${Math.sin(a) * 26}px;background:${["#e5313d", "#ff6b1a", "#f5a200", "#7c4dff"][i % 4]}`; b.appendChild(s); setTimeout(() => s.remove(), 600); } }
-  const HINTS = ["Share an idea, ask a question, or post a meeting…", "Looking for a co-founder or a seed lead?", "Celebrate a win with the community…", "Host Founder Friday on Google Meet…"];
-  let hintT; function rotateHint() { clearInterval(hintT); let i = 0; hintT = setInterval(() => { const el = $(".cxcomposer .ph"); if (!el) return clearInterval(hintT); el.classList.add("out"); setTimeout(() => { el.textContent = HINTS[++i % HINTS.length]; el.classList.remove("out"); }, 280); }, 3800); }
-
   /* ---------- toast + dialogs ---------- */
   let tt;
   function toast(t, bad) { let el = $(".cxtoast"); if (!el) { el = document.createElement("div"); el.className = "cxtoast"; el.setAttribute("role", "status"); document.body.appendChild(el); } el.textContent = t; el.className = "cxtoast show" + (bad ? " bad" : ""); clearTimeout(tt); tt = setTimeout(() => el.classList.remove("show"), 3200); }
@@ -85,7 +79,6 @@
   }
   function auth() {
     const box = $("#auth"); if (!box) return;
-    box.classList.remove("cx-swap"); void box.offsetWidth; box.classList.add("cx-swap");
     const sw = (m, t) => `<button type="button" class="cxlnk" data-act="mode" data-m="${m}">${t}</button>`;
     const g = `<button type="button" class="cxgo" data-act="google">${IC.google} Continue with Google</button><div class="cxor">or with email</div>`;
     const seg = `<div class="cxseg" role="tablist"><button type="button" role="tab" class="${authMode === "signup" ? "on" : ""}" data-act="mode" data-m="signup">Join</button><button type="button" role="tab" class="${authMode === "login" ? "on" : ""}" data-act="mode" data-m="login">Log in</button></div>`;
@@ -128,13 +121,13 @@
   }
 
   /* =========================================================  SHELL  */
-  const TABS = [["feed", "Feed"], ["events", "Events"], ["members", "Members"], ["games", "Games"], ["me", "My profile"]];
+  const TABS = [["feed", "Feed"], ["events", "Events"], ["members", "Members"], ["games", "Games", "New"], ["me", "My profile"]];
   function shell() {
     const hr = +P(new Date().toISOString(), { hour: "numeric", hour12: false }), hi = hr < 12 ? "Good morning" : hr < 17 ? "Good afternoon" : "Good evening";
     const tabs = TABS.filter((t) => t[0] !== "games" || !NOGAMES());
     app.innerHTML = `<div class="cxw-top"><div class="cxw-hi">${av(me.full_name, 52)}<div><h3>${hi}, ${esc((me.full_name || "").split(" ")[0])}</h3><small>${esc([me.job_title, me.company].filter(Boolean).join(", ") || me.role)}</small></div></div>
       <div class="cxt" role="tablist"><i class="pill"></i>${tabs.map(([k, l, tag]) => `<button role="tab" data-act="view" data-v="${k}" class="${view === k ? "on" : ""}">${l}${tag ? `<em>${tag}</em>` : ""}</button>`).join("")}</div>
-      <div class="cxw-acts"><button class="btn btn-solid" data-act="compose">New post</button><button class="btn btn-ghost cxout" data-act="out" title="Log out of the community">Log out</button></div></div><div id="cxmain"></div>`;
+      <button class="btn btn-solid" data-act="compose" style="margin-left:auto">New post</button></div><div id="cxmain"></div>`;
     slide(); go();
   }
   function slide() { requestAnimationFrame(() => { const t = $(".cxt"); if (!t) return; const b = $(".cxt button.on", t), p = $(".pill", t); if (b && p) { p.style.left = b.offsetLeft + "px"; p.style.width = b.offsetWidth + "px"; } }); }
@@ -143,7 +136,6 @@
     if (window.CXGames) CXGames.stop();
     $$(".cxt button").forEach((b) => b.classList.toggle("on", b.dataset.v === view)); slide();
     const m = $("#cxmain"); if (!m) return;
-    m.classList.remove("cx-swap"); void m.offsetWidth; m.classList.add("cx-swap");
     if (view === "me") m.innerHTML = profileForm(false);
     else if (view === "members") vMembers(m);
     else if (view === "events") vEvents(m);
@@ -161,7 +153,7 @@
       <div class="cxsearch"><input class="cxi" id="q" type="search" placeholder="Search posts" value="${esc(q)}" aria-label="Search posts"></div>
       <div class="cxfeed" id="list">${sk()}</div></section>
       <aside class="cxside r"><div class="cxp" id="upc"><h4>Upcoming meetings</h4><span class="cxsk" style="height:50px"></span></div><div class="cxp opt" id="newm"><h4>New members</h4><span class="cxsk" style="height:50px"></span></div></aside></div>`;
-    pageN = 0; loadFeed(true); sideLoad(); rotateHint();
+    pageN = 0; loadFeed(true); sideLoad();
   }
   async function sideLoad() {
     const u = await sb.from("posts").select("id,kind,title,starts_at,link").gte("starts_at", new Date(Date.now() - 72e5).toISOString()).order("starts_at", { ascending: true }).limit(4);
@@ -169,7 +161,7 @@
     const n = await sb.from("profiles").select("id,full_name,role,verified").neq("role", "").neq("id", user.id).order("created_at", { ascending: false }).limit(5);
     const e2 = $("#newm"); if (e2) e2.innerHTML = `<h4>New members</h4>` + ((n.data || []).map((x) => `<div class="cxrow">${av(x.full_name, 36)}<div><b>${esc(x.full_name)}${tick(x.verified)}</b><small>${esc(x.role)}</small></div></div>`).join("") || '<small style="color:var(--muted)">You are the first. Welcome.</small>');
   }
-  const SEL = "*, profiles(full_name,role,job_title,company,verified), likes(count), comments(count)";
+  const SEL = "*, profiles!author(full_name,role,job_title,company,verified), likes(count), comments(count)";
   async function loadFeed(reset) {
     const el = $("#list"); if (!el) return;
     let qy = sb.from("posts").select(SEL).range(pageN * 20, pageN * 20 + 19);
@@ -197,7 +189,7 @@
     const wrap = $(".cxcm", card), box = $(".cmbox", card);
     if (wrap.classList.contains("open") && !force) { wrap.classList.remove("open"); return; }
     wrap.classList.add("open"); if (!force) box.innerHTML = '<span class="cxsk" style="height:44px;margin-top:12px"></span>';
-    const { data } = await sb.from("comments").select("*, profiles(full_name)").eq("post_id", card.dataset.id).order("created_at");
+    const { data } = await sb.from("comments").select("*, profiles!author(full_name)").eq("post_id", card.dataset.id).order("created_at");
     box.innerHTML = (data || []).map((c) => `<div class="cxc1">${av((c.profiles || {}).full_name, 32)}<p><b>${esc((c.profiles || {}).full_name)}</b> <small>${ago(c.created_at)}</small>${c.author === user.id ? ` <button class="cxlink" data-act="delc" data-id="${c.id}">delete</button>` : ""}<br><span class="cxbody">${esc(c.body)}</span></p></div>`).join("") + `<form class="cxcf" data-f="comment"><input class="cxi" name="body" required maxlength="1000" placeholder="Write a comment" aria-label="Comment"><button class="btn btn-solid btn-sm">Send</button></form>`;
   }
 
@@ -261,7 +253,7 @@
       const row = { full_name: d.full_name.trim(), role: d.role, job_title: (d.job_title || "").trim(), company: (d.company || "").trim(), city: (d.city || "").trim(), bio: (d.bio || "").trim(), linkedin: https((d.linkedin || "").trim()), website: https((d.website || "").trim()), phone_public: d.show_phone ? (d.phone || "").trim() : "", looking_for: g("looking_for"), can_offer: g("can_offer") };
       const a = await sb.from("profiles").update(row).eq("id", user.id), b = await sb.from("private_info").upsert({ id: user.id, phone: (d.phone || "").trim() });
       if (a.error || b.error) return msg(f, (a.error || b.error).message, "bad");
-      const first = !me.role; me = { ...me, ...row, phone: (d.phone || "").trim() }; toast("Profile saved"); if (first) { view = "feed"; shell(); if (window.CXGames) setTimeout(() => CXGames.confetti($(".cxw-top") || app), 350); } else { go(); } },
+      const first = !me.role; me = { ...me, ...row, phone: (d.phone || "").trim() }; toast("Profile saved"); if (first) { view = "feed"; shell(); } else { go(); } },
     async post(f) { const d = fd(f), ev = d.kind === "event" || d.kind === "meeting", link = https((d.link || "").trim());
       if (ev && !d.starts_at) return msg(f, "Please add a date and time.", "bad");
       if (d.kind === "meeting" && !/^https:\/\/meet\.google\.com\/[a-z0-9-]+/i.test(link)) return msg(f, "A meeting needs a Google Meet link (meet.google.com/…).", "bad");
@@ -269,7 +261,7 @@
       msg(f, "Posting…");
       const { error } = await sb.from("posts").insert({ kind: d.kind, title: d.title.trim(), body: (d.body || "").trim(), starts_at: ev ? new Date(d.starts_at + ":00+05:30").toISOString() : null, place: ev && d.kind !== "meeting" ? (d.place || "").trim() : "", link: ev ? link : "" });
       if (error) return msg(f, error.message, "bad");
-      f.closest("dialog").close(); toast(ev ? "Your event is live" : "Posted"); if (ev && window.CXGames) setTimeout(() => CXGames.confetti($(".cxw-top") || app), 350); if (view !== "feed" && view !== "events") view = "feed"; kind = ""; shell(); },
+      f.closest("dialog").close(); toast(ev ? "Your event is live" : "Posted"); if (view !== "feed" && view !== "events") view = "feed"; kind = ""; shell(); },
     async comment(f) { const card = f.closest(".cxpost"), { error } = await sb.from("comments").insert({ post_id: +card.dataset.id, body: fd(f).body.trim() }); if (error) return toast(error.message, 1); await comments(card, true); const c = $('[data-act="comments"] i', card); if (c) c.textContent = +c.textContent + 1; }
   };
   const acts = {
@@ -284,7 +276,7 @@
     compose: (b) => composer(b && b.dataset && b.dataset.k),
     async pastelink(b) { const i = $("[name=link]", b.closest("form")); try { const t = (await navigator.clipboard.readText()).trim(); if (t) i.value = t; else toast("Clipboard is empty", 1); } catch (e) { toast("Paste the link into the box (Ctrl or Cmd + V)", 1); i.focus(); } },
     async like(b) { const id = +b.dataset.id, on = b.classList.contains("on"), n = $("i", b);
-      b.classList.toggle("on"); n.textContent = Math.max(0, +n.textContent + (on ? -1 : 1)); b.setAttribute("aria-pressed", !on); if (!on) burst(b);
+      b.classList.toggle("on"); n.textContent = Math.max(0, +n.textContent + (on ? -1 : 1)); b.setAttribute("aria-pressed", !on);
       const { error } = on ? await sb.from("likes").delete().eq("post_id", id).eq("user_id", user.id) : await sb.from("likes").insert({ post_id: id });
       if (error) { b.classList.toggle("on"); n.textContent = Math.max(0, +n.textContent + (on ? 1 : -1)); } },
     comments: (b) => comments(b.closest(".cxpost")),
@@ -293,18 +285,13 @@
     async delc(b) { const card = b.closest(".cxpost"); await sb.from("comments").delete().eq("id", +b.dataset.id); comments(card, true); },
     async delacct() { if (!(await askBox("Delete your account?", "This deletes your profile, posts and comments for good. It cannot be undone.", { ok: "Delete everything", danger: 1 }))) return; const { error } = await sb.rpc("delete_my_account"); if (error) return toast(error.message, 1); await sb.auth.signOut(); }
   };
-  document.addEventListener("submit", (e) => { const f = e.target.closest("form[data-f]"); if (!f) return; e.preventDefault(); const fn = handlers[f.dataset.f]; if (!fn) return; const sb2 = $("button:not([type=button])", f); sb2 && sb2.classList.add("busy"); Promise.resolve(fn(f)).catch((x) => msg(f, x.message, "bad")).finally(() => sb2 && sb2.classList.remove("busy")); });
-  document.addEventListener("click", (e) => { const l = e.target.closest("[data-login]"); if (l && !user) { authMode = "login"; auth(); }
-    const rp = e.target.closest(".btn,.cxbtn,.cx-cta,.cxgo,.cx-login"); if (rp) ripple(rp, e);
-    const b = e.target.closest("[data-act]"); if (b && acts[b.dataset.act] && (app.contains(b) || b.closest("dialog"))) { e.preventDefault(); acts[b.dataset.act](b); } });
+  document.addEventListener("submit", (e) => { const f = e.target.closest("form[data-f]"); if (!f) return; e.preventDefault(); const fn = handlers[f.dataset.f]; if (fn) Promise.resolve(fn(f)).catch((x) => msg(f, x.message, "bad")); });
+  document.addEventListener("click", (e) => { const b = e.target.closest("[data-act]"); if (b && acts[b.dataset.act] && (app.contains(b) || b.closest("dialog"))) { e.preventDefault(); acts[b.dataset.act](b); } });
   let tm; document.addEventListener("input", (e) => { if (e.target.id === "q" && app.contains(e.target)) { clearTimeout(tm); tm = setTimeout(() => { q = e.target.value; pageN = 0; view === "members" ? loadMembers() : loadFeed(true); }, 350); } });
 
   /* =========================================================  BOOT  */
   async function boot(session) {
     if (window.CXGames) CXGames.stop();
-    const was = document.documentElement.classList.contains("cx-in");
-    document.documentElement.classList.toggle("cx-in", !!session);
-    if (session && !was) scrollTo(0, 0);
     if (!session) { user = me = null; return gate(); }
     user = session.user; app.innerHTML = `<div class="cxw-top"><span class="cxsk" style="height:52px;width:260px"></span></div>${sk(2)}`;
     let { data } = await sb.from("profiles").select("*").eq("id", user.id).maybeSingle();
