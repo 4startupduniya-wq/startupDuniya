@@ -8,6 +8,8 @@
 <link href="https://api.fontshare.com/v2/css?f[]=roundo@400,500,600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css">
 <link rel="stylesheet" href="css/community.css">
+<script>/* members who are already logged in skip the intro: no flash of the marketing sections */
+try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(/^sb-.*-auth-token$/.test(k)){document.documentElement.classList.add("cx-in");break}}}catch(e){}</script>
 </head>
 <body data-page="community">
 <main>
@@ -98,7 +100,7 @@
         </div>
       </div>
 
-      <a class="cx-skip" href="#join">Skip the story <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5v11.2l-4.6-4.6L5 13l7 7 7-7-1.4-1.4-4.6 4.6V5z"/></svg></a>
+      <div class="cx-topr"><a class="cx-skip" href="#join">Skip the story <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5v11.2l-4.6-4.6L5 13l7 7 7-7-1.4-1.4-4.6 4.6V5z"/></svg></a><a class="cx-login" href="#join" data-login>Log in</a></div>
       <div class="cx-hint" aria-hidden="true"><span>Scroll</span><i></i></div>
       <div class="cx-bar" aria-hidden="true"><i></i></div>
     </div>
@@ -182,7 +184,6 @@
 </main>
 
 <script src="js/config.js"></script>
-<script src="js/useful-config.js"></script>
 <script src="js/sample-data.js"></script>
 <script src="js/data.js"></script>
 <script src="js/cms.js"></script>

@@ -34,7 +34,7 @@ One setting per row. Type the key exactly as written. `note` is only for you.
 |---|---|
 | home.h1, home.lead | Big headline and paragraph under the hero |
 | home.audience_title, home.audience_sub | "Built for everyone" heading and sentence |
-| home.dirs_title, home.dirs_sub | "Seven directories, one search" heading and sentence (next to the search bar) |
+| home.dirs_title, home.dirs_sub | "Six directories" heading and sentence |
 | home.featured_title, home.featured_sub | Featured startups heading and sentence |
 | home.blog_title, home.blog_sub | Blog heading and sentence |
 | home.portfolio_title, home.portfolio_sub | Portfolio heading and sentence |
@@ -56,7 +56,7 @@ Starter rows: Directories (directories) 1 · Solutions (solutions.html) 2 · Com
 ## Tab 3: `Footer`  (columns: column | label | link | order | visible)
 Each row is one footer link. Rows with the same `column` go in the same column; columns appear in the order of their lowest `order`.
 If this tab is missing or empty the built-in footer is used.
-Starter rows: Company: About, Team (about.html#team-section), FAQ, Add your startup, Contact · Directories: the seven directory pages (directory.html?type=startups, angels, vcs, incubators, govt, banks, coworking) · Resources: Community, Blog, Solutions, Terms (legal.html#terms), Privacy (legal.html#privacy)
+Starter rows: Company: About, Team (about.html#team-section), FAQ, Add your startup, Contact · Directories: the six directory pages (directory.html?type=startups, angels, vcs, incubators, govt, banks) · Resources: Community, Blog, Solutions, Terms (legal.html#terms), Privacy (legal.html#privacy)
 The "Get in touch" column always comes from the contact.* settings.
 
 ## Text on the other pages
@@ -152,8 +152,6 @@ One headline and sentence for each directory (the page shows whichever directory
 | directory.govt_lead | Directory page for Govt. Schemes, sentence under the headline | Central and state funding schemes, all in one place. |
 | directory.banks_title | Directory page for Banks & FIs, headline | Banks & FIs |
 | directory.banks_lead | Directory page for Banks & FIs, sentence under the headline | Loan and debt-funding options available to startups. |
-| directory.coworking_title | Directory page for Coworking, headline | Coworking |
-| directory.coworking_lead | Directory page for Coworking, sentence under the headline | Find coworking spaces by city, price and amenities. |
 | directory.clear_filters | Directory pages, link under the filters | Clear filters |
 | directory.show_more | Directory pages, button at the bottom of the list | Show more |
 
@@ -184,17 +182,3 @@ Show or hide parts of the Community page (value `no` hides, `yes` or blank shows
 
 ## Not yet controlled from the sheet
 The FAQ questions and answers (they come from the `faq` tab), blog articles, directory entries, form field labels and the small hint texts inside forms.
-
-
-## New directory tab: `Coworking`
-Add a tab named exactly `Coworking` to the public sheet. Row 1 headings (any order, extra columns are ignored):
-Space Name | Description | City | Locality | Address | Space Types | Amenities | Starting Price | Pricing | Seats | Opening Hours | Phone | Email | Website | Booking URL | Google Maps URL | Logo URL | Tags | Status | Visible | Added On
-- `Space Types` and `Amenities` take several values separated by commas, for example `Hot desk, Dedicated desk, Private cabin`.
-- Only rows with `Visible` = yes are shown.
-- Until the tab has the `Space Types`, `Amenities`, `Starting Price` or `Seats` heading, the Coworking directory stays empty (it never shows another tab by mistake).
-
-## Search
-The magnifier in the top bar (or the `/` key, or Ctrl or Cmd + K) and the bar next to "Seven directories, one search" search all seven directories at once. No settings needed.
-
-## Startups from usefulstartups (js/useful-config.js)
-Not a sheet setting. Fill in `url`, `anonKey` and `table` in `js/useful-config.js` and the Startups directory also lists the startups in that Supabase project.
