@@ -1,6 +1,11 @@
 /* Shared header, footer, helpers. Runs on every page. */
 (function () {
   const S = window.SITE, D = window.DIRS;
+  /* A sign-in link that landed on the wrong page (for example the home page) is passed on to the community page. */
+  try {
+    const after = localStorage.getItem("sd_after_login"), L = location;
+    if (after && !/community/i.test(L.pathname) && (/[?&](code|error_description)=/.test(L.search) || /(access_token|type=recovery|error_description)/.test(L.hash))) L.replace(after + L.search + L.hash);
+  } catch (e) {}
   const $ = (s, r = document) => r.querySelector(s);
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const safeUrl = (u) => (/^(https?:|mailto:|tel:|#|[\w./-]+\.html)/i.test(u || "") ? u : "");
@@ -91,6 +96,7 @@
         <nav class="nav" id="nav" aria-label="Main">${links}
           <a class="btn btn-sm btn-ghost nav-cta-m" href="${esc(addUrl)}">Add your startup</a></nav>
         <div class="bar-right">
+          <button class="hs-btn" id="hsBtn" type="button" aria-label="Search all directories" title="Search ( / )" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><circle class="hs-lens" cx="10.5" cy="10.5" r="6.5"/><path class="hs-handle" d="M15.5 15.5 21 21"/></svg></button>
           <a class="btn btn-sm btn-solid hide-m" href="${esc(addUrl)}">Add your startup</a>
           <button class="burger" id="burger" aria-label="Open menu" aria-expanded="false"><span></span><span></span></button>
         </div>
@@ -137,7 +143,7 @@
       </div>
       <div class="fbot"><span>© ${new Date().getFullYear()} ${esc(S.copyrightName)}. All rights reserved.</span>
         <a href="#top" class="totop">Back to top</a></div>
-    </div><div class="wrap"><div class="fmark" aria-hidden="true">${esc(S.logoText)}</div></div></footer>`;
+    </div><div class="wrap"><div class="fmark" aria-hidden="true"><span>${esc(S.logoText)}</span></div></div></footer>`;
   }
 
   /* ------------------------------ BOOT ------------------------------ */
@@ -154,16 +160,132 @@
     const burger = $("#burger"), navEl = $("#nav");
     burger.addEventListener("click", () => { const open = navEl.classList.toggle("open"); burger.setAttribute("aria-expanded", open); document.body.classList.toggle("lock", open); });
     document.querySelectorAll(".has-mega > button").forEach((b) => b.addEventListener("click", (e) => { const p = b.parentElement; const o = p.classList.toggle("open"); b.setAttribute("aria-expanded", o); e.stopPropagation(); }));
-    onScroll();
+    onScroll(); fitMark();
+    const hb = $("#hsBtn"); if (hb) hb.addEventListener("click", () => Search.open());
     document.querySelectorAll("[data-blog-section]").forEach((e) => (e.hidden = !blogOn()));
     if (page === "blog.html" && !blogOn()) location.replace("index.html");
   }
+  /* The big name at the bottom of the footer is sized to fill the page width exactly, so nothing is cut off. */
+  function fitMark() {
+    const m = $(".fmark"); if (!m) return;
+    const sp = m.firstElementChild; m.style.fontSize = "100px";
+    const w = sp.getBoundingClientRect().width, avail = m.clientWidth;
+    if (w > 0 && avail > 0) m.style.fontSize = Math.floor((100 * avail / w) * 0.985 * 10) / 10 + "px";
+  }
+  addEventListener("resize", () => requestAnimationFrame(fitMark));
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitMark);
+  addEventListener("load", fitMark);
   document.addEventListener("click", () => document.querySelectorAll(".has-mega.open").forEach((p) => p.classList.remove("open")));
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") document.querySelectorAll(".has-mega.open").forEach((p) => p.classList.remove("open")); });
   window.addEventListener("scroll", onScroll, { passive: true });
   window.Chrome = { mount }; mount();
   /* site-wide animations live in their own file so every page gets them without editing each page */
   if (!document.querySelector("script[data-fx]")) { const f = document.createElement("script"); f.src = "js/fx.js"; f.defer = true; f.dataset.fx = ""; document.head.appendChild(f); }
+
+  /* ------------------------------ SEARCH: header icon (full-screen) and the bar on the home page ------------------------------ */
+  const Search = (() => {
+    const KEYS = Object.keys(D);
+    const FIELDS = ["name", "tagline", "description", "sector", "location", "locality", "tags", "stage", "type", "investors", "portfolio", "space_type", "amenities", "tech", "founders"];
+    let pool = null, token = 0;
+    const loadAll = () => pool || (pool = Promise.all(KEYS.map(async (k) => [k, (await Data.load(k)).rows])).then((a) => Object.fromEntries(a)));
+    const find = (all, q) => {
+      const words = q.toLowerCase().split(/\s+/).filter(Boolean), out = [];
+      KEYS.forEach((k) => {
+        const hits = [];
+        (all[k] || []).forEach((r) => {
+          const hay = FIELDS.map((f) => r[f] || "").join(" ").toLowerCase();
+          if (!words.every((w) => hay.includes(w))) return;
+          const nm = String(r.name || "").toLowerCase();
+          hits.push([(nm === q.toLowerCase() ? 100 : 0) + (nm.startsWith(words[0]) ? 50 : 0) + (words.every((w) => nm.includes(w)) ? 25 : 0), r]);
+        });
+        hits.sort((a, b) => b[0] - a[0] || String(a[1].name).localeCompare(b[1].name));
+        if (hits.length) out.push({ k, best: hits[0][0], total: hits.length, rows: hits.slice(0, 4).map((h) => h[1]) });
+      });
+      return out.sort((a, b) => b.best - a.best);
+    };
+    const hi = (t, q) => { t = esc(t); const w = q.trim().split(/\s+/).filter((x) => x.length > 1).map((x) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")); return w.length ? t.replace(new RegExp("(" + w.join("|") + ")", "ig"), "<mark>$1</mark>") : t; };
+    const render = (groups, q) => {
+      if (!groups.length) return `<div class="sx-empty"><b>Nothing found for “${esc(q)}”</b><span>Try a sector, a city or a name. For example:</span><div>${["fintech", "Pune", "seed", "coworking"].map((x) => `<button type="button" class="sx-tip" data-tip="${x}">${x}</button>`).join("")}</div></div>`;
+      let n = 0;
+      return groups.map((g) => `<div class="sx-g" style="--c:${D[g.k].color}"><div class="sx-gh"><i></i><b>${esc(D[g.k].label)}</b><small>${g.total} match${g.total === 1 ? "" : "es"}</small><a href="directory.html?type=${g.k}&q=${encodeURIComponent(q)}">See all →</a></div>${g.rows.map((r) =>
+        `<a class="sr" style="--i:${n++}" href="directory.html?type=${g.k}&open=${encodeURIComponent(r.name)}"><span class="sr-av">${esc(initials(r.name))}</span><span class="sr-t"><b>${hi(r.name, q)}</b><small>${esc([r.sector || r.space_type || r.type, String(r.location || "").split(",")[0]].filter(Boolean).join(" · "))}</small></span><svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M5 11h11.2l-4.6-4.6L13 5l7 7-7 7-1.4-1.4 4.6-4.6H5z"/></svg></a>`).join("")}</div>`).join("");
+    };
+    const move = (box, d) => {
+      const items = [...box.querySelectorAll("a.sr")]; if (!items.length) return;
+      const cur = items.findIndex((x) => x.classList.contains("on")), nx = (cur + d + items.length) % items.length;
+      items.forEach((x) => x.classList.remove("on")); items[nx].classList.add("on"); items[nx].scrollIntoView({ block: "nearest" });
+    };
+    const run = async (q, box, hint) => {
+      q = q.trim(); const t = ++token;
+      if (!q) { box.innerHTML = hint || ""; box.classList.toggle("has", !!hint); return; }
+      box.classList.add("has", "busy"); const all = await loadAll(); if (t !== token) return;
+      box.classList.remove("busy"); box.innerHTML = render(find(all, q), q);
+    };
+    const enter = (q, box) => {
+      const on = box.querySelector("a.sr.on") || box.querySelector("a.sr");
+      if (on) { location.href = on.getAttribute("href"); return; }
+      location.href = "directory.html?type=" + (KEYS[0] || "startups") + "&q=" + encodeURIComponent(q);
+    };
+
+    /* ---- full-screen panel ---- */
+    let el = null, prevFocus = null;
+    const HINT = `<div class="sx-hint"><b>Search everything</b><span>Startups, angels, VCs, incubators, schemes, banks and coworking spaces, all at once.</span><div>${["fintech", "Pune", "seed", "coworking", "women founders"].map((x) => `<button type="button" class="sx-tip" data-tip="${x}">${x}</button>`).join("")}</div></div>`;
+    function build() {
+      document.body.insertAdjacentHTML("beforeend", `<div class="sx" id="sx" role="dialog" aria-modal="true" aria-label="Search"><div class="sx-panel">
+        <form class="sx-bar" role="search" autocomplete="off"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg><input type="search" id="sx-in" placeholder="Search startups, investors, cities, sectors…" aria-label="Search" enterkeyhint="search"><span class="sx-spin" aria-hidden="true"></span><button type="button" class="sx-x" aria-label="Close search">Esc</button></form>
+        <div class="sx-body has">${HINT}</div><div class="sx-foot"><span><kbd>↑</kbd><kbd>↓</kbd> move</span><span><kbd>Enter</kbd> open</span><span><kbd>Esc</kbd> close</span></div></div></div>`);
+      el = $("#sx"); const inp = $("#sx-in", el), body = $(".sx-body", el);
+      el.addEventListener("mousedown", (e) => { if (e.target === el) close(); });
+      $(".sx-x", el).addEventListener("click", close);
+      let tm; inp.addEventListener("input", () => { clearTimeout(tm); tm = setTimeout(() => run(inp.value, body, HINT), 90); });
+      $(".sx-bar", el).addEventListener("submit", (e) => { e.preventDefault(); if (inp.value.trim()) enter(inp.value, body); });
+      body.addEventListener("click", (e) => { const t = e.target.closest(".sx-tip"); if (t) { inp.value = t.dataset.tip; inp.focus(); run(inp.value, body, HINT); } });
+      el.addEventListener("keydown", (e) => { if (e.key === "ArrowDown") { e.preventDefault(); move(body, 1); } else if (e.key === "ArrowUp") { e.preventDefault(); move(body, -1); } else if (e.key === "Tab") { /* keep focus inside */ const f = [...el.querySelectorAll("input,button,a")].filter((x) => x.offsetParent); if (!f.length) return; const a = f[0], z = f[f.length - 1]; if (e.shiftKey && document.activeElement === a) { e.preventDefault(); z.focus(); } else if (!e.shiftKey && document.activeElement === z) { e.preventDefault(); a.focus(); } } });
+    }
+    function open(q) {
+      if (!el) build(); prevFocus = document.activeElement;
+      el.classList.add("open"); document.body.classList.add("lock"); $("#hsBtn") && $("#hsBtn").classList.add("on");
+      const inp = $("#sx-in", el); if (q != null) inp.value = q; loadAll();
+      requestAnimationFrame(() => inp.focus());
+    }
+    function close() {
+      if (!el) return; el.classList.remove("open"); document.body.classList.remove("lock"); $("#hsBtn") && $("#hsBtn").classList.remove("on");
+      if (prevFocus && prevFocus.focus) prevFocus.focus();
+    }
+    document.addEventListener("keydown", (e) => {
+      const typing = /^(input|textarea|select)$/i.test((e.target.tagName || "")) || e.target.isContentEditable;
+      if (e.key === "Escape" && el && el.classList.contains("open")) { close(); return; }
+      if ((e.key === "/" && !typing && !e.metaKey && !e.ctrlKey) || ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k")) { e.preventDefault(); open(); }
+    });
+
+    /* ---- the bar on the home page ---- */
+    function homeBar() {
+      const f = $("#hsb"); if (!f) return;
+      const inp = $("input", f), dd = $(".hsb-dd", f), ph = $(".hsb-ph", f);
+      const lines = ["Search all seven directories", "fintech startups", "angel investors in Pune", "coworking in Bengaluru", "govt schemes for women founders", "seed stage VCs"];
+      const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+      let li = 0, ci = 0, dir = 1, timer;
+      const tick = () => {
+        if (f.classList.contains("typing") || document.activeElement === inp) { ph.textContent = ""; timer = setTimeout(tick, 600); return; }
+        const s = lines[li]; ci += dir; ph.textContent = s.slice(0, ci);
+        if (dir === 1 && ci >= s.length) { dir = -1; timer = setTimeout(tick, 1600); return; }
+        if (dir === -1 && ci <= 0) { dir = 1; li = (li + 1) % lines.length; timer = setTimeout(tick, 350); return; }
+        timer = setTimeout(tick, dir === 1 ? 55 : 28);
+      };
+      if (reduce) ph.textContent = lines[0]; else tick();
+      let tm; inp.addEventListener("input", () => { f.classList.toggle("typing", !!inp.value); clearTimeout(tm); tm = setTimeout(() => run(inp.value, dd, ""), 90); });
+      inp.addEventListener("focus", () => { f.classList.add("focus"); loadAll(); if (inp.value.trim()) run(inp.value, dd, ""); });
+      document.addEventListener("click", (e) => { if (!f.contains(e.target)) { f.classList.remove("focus"); dd.classList.remove("has"); } });
+      f.addEventListener("keydown", (e) => { if (e.key === "ArrowDown") { e.preventDefault(); move(dd, 1); } else if (e.key === "ArrowUp") { e.preventDefault(); move(dd, -1); } else if (e.key === "Escape") { inp.blur(); f.classList.remove("focus"); dd.classList.remove("has"); } });
+      f.addEventListener("submit", (e) => { e.preventDefault(); if (inp.value.trim()) enter(inp.value, dd); });
+      dd.addEventListener("click", (e) => { const t = e.target.closest(".sx-tip"); if (t) { inp.value = t.dataset.tip; f.classList.add("typing"); inp.focus(); run(inp.value, dd, ""); } });
+      $(".hsb-go", f).addEventListener("click", () => { if (!inp.value.trim()) inp.focus(); });
+    }
+    return { open, close, homeBar };
+  })();
+  window.SDSearch = Search;
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", Search.homeBar); else Search.homeBar();
+
 
   /* Notice banner when still on sample data */
   if (!Data.isConfigured()) {

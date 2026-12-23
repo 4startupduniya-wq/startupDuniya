@@ -63,6 +63,14 @@
       compare: [["About", "description"], ["Level", "level"], ["Ministry or department", "ministry"], ["State", "location"], ["Benefit type", "benefit_type"], ["Benefit amount", "benefit_amount"],
         ["Eligibility", "eligibility"], ["How to apply", "how_to_apply"], ["Sector focus", "sector", "chips"], ["Stage focus", "stage", "chips"], ["Status", "status"], ["Apply", "apply_url", "link"], ["Website", "website", "link"]]
     },
+    coworking: {
+      chips: [["location", 1], ["space_type", 2]], foot: [["starting_price", "From "], ["seats", "Seats "]],
+      filters: [["location", "All cities"], ["space_type", "All space types"], ["amenities", "All amenities"]],
+      modal: { facts: [["City", "location"], ["Locality", "locality"], ["Starting price", "starting_price"], ["Seats", "seats"], ["Opening hours", "hours"], ["Phone", "phone"], ["Email", "email"], ["Status", "status"]],
+        text: [["About", "description"], ["Pricing details", "pricing"], ["Address", "address"]], chips: [["Space types", "space_type"], ["Amenities", "amenities"], ["Tags", "tags"]] },
+      compare: [["About", "description"], ["City", "location"], ["Locality", "locality"], ["Space types", "space_type", "chips"], ["Starting price", "starting_price"], ["Seats", "seats"],
+        ["Amenities", "amenities", "chips"], ["Opening hours", "hours"], ["Address", "address"], ["Status", "status"], ["Website", "website", "link"]]
+    },
     banks: {
       chips: [["type", 1], ["loan_type", 1], ["location", 1]], foot: [["loan_range"], ["interest_rate_range"]],
       filters: [["type", "All types"], ["loan_type", "All loan types"], ["location", "All cities"]],
@@ -108,7 +116,7 @@
 
   async function openModal(r, type) {
     const c = D[type].color, m = ensureModal(), isS = type === "startups";
-    const web = U.link(r.website), li = U.link(r.linkedin), ap = U.link(r.apply_url);
+    const web = U.link(r.website), li = U.link(r.linkedin), ap = U.link(r.apply_url), map = U.link(r.map_url);
     const text = (title, v) => (v ? `<div class="blk"><h4>${title}</h4><p>${esc(v)}</p></div>` : "");
     const facet = (title, field) => {
       const vals = Data.facetValues(r, field);
@@ -132,7 +140,8 @@
       <h2>${esc(r.name)}</h2>${r._derived ? "" : `<p class="tag" style="color:var(--muted)">${esc(r.tagline || "")}</p>`}
       ${body}
       <div class="actions">
-        ${ap ? `<a class="btn btn-color" style="--c:${c}" href="${esc(ap)}" target="_blank" rel="noopener">Apply ${svg("ext")}</a>` : ""}
+        ${ap ? `<a class="btn btn-color" style="--c:${c}" href="${esc(ap)}" target="_blank" rel="noopener">${type === "coworking" ? "Book a visit" : "Apply"} ${svg("ext")}</a>` : ""}
+        ${map ? `<a class="btn btn-ghost" href="${esc(map)}" target="_blank" rel="noopener">${svg("pin")} View on map</a>` : ""}
         ${web ? `<a class="btn ${ap ? "btn-ghost" : "btn-color"}" style="--c:${c}" href="${esc(web)}" target="_blank" rel="noopener">Visit website ${svg("ext")}</a>` : ""}
         ${li ? `<a class="btn btn-ghost" href="${esc(li)}" target="_blank" rel="noopener">${svg("linkedin")} LinkedIn</a>` : ""}
         ${["angels", "vcs", "incubators"].includes(type) ? `<a class="btn btn-ghost" href="${esc(Data.facetUrl("startups", "investors", r.name))}">Startups in our database backed by ${esc(r.name.length > 28 ? "them" : r.name)}</a>` : ""}
