@@ -63,6 +63,14 @@
       compare: [["About", "description"], ["Level", "level"], ["Ministry or department", "ministry"], ["State", "location"], ["Benefit type", "benefit_type"], ["Benefit amount", "benefit_amount"],
         ["Eligibility", "eligibility"], ["How to apply", "how_to_apply"], ["Sector focus", "sector", "chips"], ["Stage focus", "stage", "chips"], ["Status", "status"], ["Apply", "apply_url", "link"], ["Website", "website", "link"]]
     },
+    coworking: {
+      chips: [["location", 1], ["space_type", 2]], foot: [["starting_price", "From "], ["seats", "Seats "]],
+      filters: [["location", "All cities"], ["space_type", "All space types"], ["amenities", "All amenities"]],
+      modal: { facts: [["City", "location"], ["Locality", "locality"], ["Starting price", "starting_price"], ["Seats", "seats"], ["Opening hours", "hours"], ["Phone", "phone"], ["Email", "email"], ["Status", "status"]],
+        text: [["About", "description"], ["Pricing details", "pricing"], ["Address", "address"]], chips: [["Space types", "space_type"], ["Amenities", "amenities"], ["Tags", "tags"]] },
+      compare: [["About", "description"], ["City", "location"], ["Locality", "locality"], ["Space types", "space_type", "chips"], ["Starting price", "starting_price"], ["Seats", "seats"],
+        ["Amenities", "amenities", "chips"], ["Opening hours", "hours"], ["Address", "address"], ["Status", "status"], ["Website", "website", "link"]]
+    },
     banks: {
       chips: [["type", 1], ["loan_type", 1], ["location", 1]], foot: [["loan_range"], ["interest_rate_range"]],
       filters: [["type", "All types"], ["loan_type", "All loan types"], ["location", "All cities"]],
@@ -108,7 +116,7 @@
 
   async function openModal(r, type) {
     const c = D[type].color, m = ensureModal(), isS = type === "startups";
-    const web = U.link(r.website), li = U.link(r.linkedin), ap = U.link(r.apply_url);
+    const web = U.link(r.website), li = U.link(r.linkedin), ap = U.link(r.apply_url), map = U.link(r.map_url);
     const text = (title, v) => (v ? `<div class="blk"><h4>${title}</h4><p>${esc(v)}</p></div>` : "");
     const facet = (title, field) => {
       const vals = Data.facetValues(r, field);
@@ -132,7 +140,8 @@
       <h2>${esc(r.name)}</h2>${r._derived ? "" : `<p class="tag" style="color:var(--muted)">${esc(r.tagline || "")}</p>`}
       ${body}
       <div class="actions">
-        ${ap ? `<a class="btn btn-color" style="--c:${c}" href="${esc(ap)}" target="_blank" rel="noopener">Apply ${svg("ext")}</a>` : ""}
+        ${ap ? `<a class="btn btn-color" style="--c:${c}" href="${esc(ap)}" target="_blank" rel="noopener">${type === "coworking" ? "Book a visit" : "Apply"} ${svg("ext")}</a>` : ""}
+        ${map ? `<a class="btn btn-ghost" href="${esc(map)}" target="_blank" rel="noopener">${svg("pin")} View on map</a>` : ""}
         ${web ? `<a class="btn ${ap ? "btn-ghost" : "btn-color"}" style="--c:${c}" href="${esc(web)}" target="_blank" rel="noopener">Visit website ${svg("ext")}</a>` : ""}
         ${li ? `<a class="btn btn-ghost" href="${esc(li)}" target="_blank" rel="noopener">${svg("linkedin")} LinkedIn</a>` : ""}
         ${["angels", "vcs", "incubators"].includes(type) ? `<a class="btn btn-ghost" href="${esc(Data.facetUrl("startups", "investors", r.name))}">Startups in our database backed by ${esc(r.name.length > 28 ? "them" : r.name)}</a>` : ""}
@@ -230,7 +239,8 @@
     bindCards($("#featured"), () => ["startups", all.startups]);
 
     /* blog */
-    if (window.BLOG_ON && BLOG_ON()) { const blog = (await Data.load("blog")).rows.sort((a, b) => Date.parse(b.date) - Date.parse(a.date)).slice(0, 4); $("#blog").innerHTML = blog.map(blogCard).join(""); }
+    const blog = (await Data.load("blog")).rows.sort((a, b) => Date.parse(b.date) - Date.parse(a.date)).slice(0, 4);
+    $("#blog").innerHTML = blog.map(blogCard).join("");
 
     /* portfolio: every startup in the Startups tab (featured ones first), each tile opens that startup */
     const pf = [...all.startups].sort((a, b) => (/^(yes|y|true|1)$/i.test(b.featured || "") ? 1 : 0) - (/^(yes|y|true|1)$/i.test(a.featured || "") ? 1 : 0)).slice(0, 40);
@@ -335,7 +345,7 @@
     { id: "investors", t: "For investors", c: "#f5a200", p: "Scan startups by sector, stage and city, and keep your portfolio visible.", items: ["Filter startups by sector and stage", "Spot newly added companies every month", "Showcase your portfolio", "Reach founders directly"], link: ["startups", "Scan startups"] },
     { id: "incubators", t: "For incubators & accelerators", c: "#00a99d", p: "Reach high-potential startups and showcase your cohort.", items: ["Scan startups to invite", "Publish your programme", "Highlight your portfolio", "Track the ecosystem around you"], link: ["incubators", "See incubators"] },
     { id: "orgs", t: "For organisations", c: "#2f80ed", p: "Find partners for innovation and keep a pulse on the ecosystem.", items: ["Curated lists by sector", "Co-create custom dashboards", "Showcase corporate programmes", "Data support on request"], link: ["govt", "See schemes"] },
-    { id: "researchers", t: "For researchers & students", c: "#7c4dff", p: "Fresh, structured data on startups and funding.", items: ["Up-to-date directory data", "Fresh monthly updates", "Prepare for placements and interviews", "Ask for custom datasets"], link: ["vcs", "Explore VCs"] }
+    { id: "researchers", t: "For researchers & students", c: "#7c4dff", p: "Fresh, structured data on startups and funding.", items: ["Up-to-date directory data", "Trend articles in the blog", "Prepare for placements and interviews", "Ask for custom datasets"], link: ["vcs", "Explore VCs"] }
   ];
   function solutions() {
     const K = (s, n) => `data-cms="solutions.${s.id}_${n}"`;

@@ -1,6 +1,10 @@
 /* Data layer: reads tabs from your Google Sheet (as CSV), caches briefly, falls back to SAMPLE data. */
 (function () {
   const S = window.SITE;
+  /* Coworking directory: defined here so an existing js/config.js keeps working without edits. */
+  S.tabs = S.tabs || {}; if (!S.tabs.coworking) S.tabs.coworking = "Coworking";
+  window.DIRS = window.DIRS || {};
+  if (!window.DIRS.coworking) window.DIRS.coworking = { label: "Coworking", single: "Space", color: "#E8486B", blurb: "Find coworking spaces by city, price and amenities." };
   const isConfigured = () => S.sheetId && !/^PASTE_/i.test(S.sheetId);
 
   /* Small, safe CSV parser (handles quotes, commas, newlines inside cells) */
@@ -40,6 +44,11 @@
     sector_focus: "sector", sectors: "sector", sectors_focus: "sector",
     underlying_tech: "tech", technology: "tech",
     ministry_or_department: "ministry", notable_investments: "portfolio", notable_portfolio: "portfolio",
+    space_name: "name", coworking_name: "name", space_types: "space_type", type_of_space: "space_type", workspace_types: "space_type",
+    price: "starting_price", starting_from: "starting_price", pricing_details: "pricing", amenity: "amenities", facilities: "amenities",
+    total_seats: "seats", capacity: "seats", opening_hours: "hours", timings: "hours", booking_url: "apply_url",
+    google_maps_url: "map_url", maps_url: "map_url", map_link: "map_url", area: "locality", neighbourhood: "locality",
+    contact_phone: "phone", contact_email: "email",
     photo: "photo_url", picture: "photo_url", profile_image: "photo_url", profile_picture: "photo_url", avatar: "photo_url"
   };
   /* Founders tab uses its own mapping so "Startup Name" stays the link back to the startup. */
@@ -54,11 +63,14 @@
     return s;
   };
 
+  /* A missing tab makes Google return the FIRST tab instead, so a new directory must prove it has its own columns. */
+  const REQUIRE = { coworking: ["space_type", "amenities", "starting_price", "seats"] };
   function toObjects(csv, key) {
     const grid = parseCSV(csv).filter((r) => r.some((c) => c.trim() !== ""));
     if (!grid.length) return [];
     const map = key === "founders" ? ALIAS_FOUNDERS : ALIAS;
     const heads = grid[0].map((h) => { const n = norm(h); return map[n] || n; });
+    if (REQUIRE[key] && !REQUIRE[key].some((h) => heads.includes(h))) return [];
     const gates = ["visible", "approved"].filter((g) => heads.includes(g));
     const out = [];
     for (let i = 1; i < grid.length; i++) {
@@ -74,7 +86,43 @@
     return out;
   }
 
+  /* ---------- optional second source: the usefulstartups Supabase project (js/useful-config.js) ---------- */
+  const usefulOn = () => { const u = window.USEFUL; return !!(u && u.url && u.anonKey && u.table); };
+  const flat = (v) => (v == null ? "" : Array.isArray(v) ? v.join(", ") : typeof v === "object" ? "" : String(v).trim());
+  async function loadUseful() {
+    const u = window.USEFUL, ck = "sd_useful_" + u.url + "_" + u.table;
+    try { const hit = JSON.parse(sessionStorage.getItem(ck) || "null"); if (hit && Date.now() - hit.t < (u.cacheMinutes || 10) * 60000) return hit.rows; } catch (e) {}
+    const base = u.url.replace(/\/+$/, "") + "/rest/v1/" + encodeURIComponent(u.table) + "?select=*" + (u.filter ? "&" + u.filter : "") + (u.orderBy ? "&order=" + u.orderBy : ""), page = 1000, raw = [];
+    for (let from = 0; from < (u.maxRows || 5000); from += page) {
+      const res = await fetch(base, { headers: { apikey: u.anonKey, Authorization: "Bearer " + u.anonKey, Range: from + "-" + (from + page - 1), "Range-Unit": "items" } });
+      if (!res.ok) throw new Error("HTTP " + res.status + " " + (await res.text()).slice(0, 160));
+      const part = await res.json(); raw.push(...part); if (part.length < page) break;
+    }
+    const map = u.map || {}, rev = {}; Object.keys(map).forEach((k) => { rev[map[k]] = k; });
+    const rows = [];
+    raw.forEach((r) => {
+      const o = {};
+      Object.keys(r).forEach((k) => { const t = rev[k] || ALIAS[norm(k)] || norm(k); const v = flat(r[k]); if (t && (o[t] === undefined || o[t] === "")) o[t] = v; });
+      if (!o.name) return;
+      if (!o.tagline && o.description) { o.tagline = firstSentence(o.description); o._derived = "1"; }
+      if (!o.added_on && (o.created_at || o.timestamp)) o.added_on = o.created_at || o.timestamp;
+      o.source = "usefulstartups"; rows.push(o);
+    });
+    try { sessionStorage.setItem(ck, JSON.stringify({ t: Date.now(), rows })); } catch (e) {}
+    return rows;
+  }
   async function load(key) {
+    const res = await loadSheet(key);
+    if (key !== "startups" || !usefulOn()) return res;
+    try {
+      const extra = await loadUseful();
+      if (window.USEFUL.mode === "replace") return { rows: extra, live: true };
+      const have = new Set(res.rows.map((r) => keyOf(r.name)));
+      return { rows: res.rows.concat(extra.filter((r) => !have.has(keyOf(r.name)))), live: res.live };
+    } catch (err) { console.warn("[StartupDuniya] usefulstartups sync failed:", err.message); return res; }
+  }
+  const keyOf = (s) => String(s || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+  async function loadSheet(key) {
     const sample = () => ({
       rows: (window.SAMPLE[key] || []).map((r) => {
         const o = { ...r };
@@ -116,7 +164,7 @@
     sector: "Sector", tags: "Tag", tech: "Technology", competitors: "Competitor",
     investors: "Investor", stage: "Stage", location: "City", founders: "Founder", status: "Status",
     type: "Type", level: "Level", ministry: "Ministry", benefit_type: "Benefit type", loan_type: "Loan type",
-    parent_institution: "Parent institution", portfolio: "Portfolio company"
+    parent_institution: "Parent institution", portfolio: "Portfolio company", space_type: "Space type", amenities: "Amenity", locality: "Locality"
   };
   const facetValues = (r, f) => (f === "location" ? [String(r.location || "").split(",")[0].trim()].filter(Boolean) : split(r[f]));
   const hasFacet = (r, f, v) => { const k = key(v); return facetValues(r, f).some((x) => key(x) === k); };
