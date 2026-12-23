@@ -6,12 +6,6 @@ window.CXGames = (() => {
   const ROWS = 6, COLS = 7;
   const stop = () => { timers.forEach(clearInterval); timers = []; if (chan && X) { try { X.sb.removeChannel(chan); } catch (e) {} } chan = null; gid = null; prev = ""; root = null; };
   const every = (fn, ms) => timers.push(setInterval(fn, ms));
-  const picCache = new Map();   /* member id -> photo URL, so lobby rows and the leaderboard can show profile pictures */
-  async function pics(ids) {
-    ids = [...new Set(ids.filter(Boolean))]; const miss = ids.filter((i) => !picCache.has(i));
-    if (miss.length) { try { const { data } = await X.sb.from("profiles").select("id,avatar_url").in("id", miss); (data || []).forEach((r) => picCache.set(r.id, r.avatar_url || "")); } catch (e) {} miss.forEach((i) => { if (!picCache.has(i)) picCache.set(i, ""); }); }
-    return picCache;
-  }
   const rnd = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
   function mount(el, ctx) { stop(); X = ctx; root = el; root.onclick = onClick; hub(); }
@@ -30,10 +24,9 @@ window.CXGames = (() => {
     const { data, error } = await X.sb.from("games").select("*").in("status", ["waiting", "playing"]).order("created_at", { ascending: false }).limit(30);
     if (!$("#gl")) return;
     if (error) { el.innerHTML = `<p class="cx-note bad">Games are not set up yet. Run the updated sql/community-schema.sql in Supabase. (${X.esc(error.message)})</p>`; return; }
-    const pc = await pics(data.flatMap((g) => [g.creator, g.opponent])); if (!$("#gl")) return;
     const uid = X.user.id, fresh = (g) => Date.now() - new Date(g.updated_at) < 864e5;
     const mine = data.filter((g) => (g.creator === uid || g.opponent === uid) && fresh(g)), open = data.filter((g) => g.status === "waiting" && g.creator !== uid && fresh(g));
-    const row = (g, label, act) => `<div class="cxrow">${X.av(g.creator === uid ? g.opponent_name || "?" : g.creator_name, 36, pc.get(g.creator === uid ? g.opponent : g.creator))}<div><b>${g.creator === uid ? (g.opponent_name ? "vs " + X.esc(g.opponent_name) : "Waiting for an opponent") : X.esc(g.creator_name)}</b><small>${g.status === "waiting" ? "Open game" : "In progress"}</small></div><button class="cxbtn ${act === "open" ? "meet" : "ghost"}" data-g="${act}" data-id="${g.id}">${label}</button></div>`;
+    const row = (g, label, act) => `<div class="cxrow">${X.av(g.creator === uid ? g.opponent_name || "?" : g.creator_name, 36)}<div><b>${g.creator === uid ? (g.opponent_name ? "vs " + X.esc(g.opponent_name) : "Waiting for an opponent") : X.esc(g.creator_name)}</b><small>${g.status === "waiting" ? "Open game" : "In progress"}</small></div><button class="cxbtn ${act === "open" ? "meet" : "ghost"}" data-g="${act}" data-id="${g.id}">${label}</button></div>`;
     el.innerHTML = (mine.map((g) => row(g, "Resume", "open")).join("") + open.map((g) => row(g, "Join", "join")).join("")) || '<p class="cx-note">No open games right now. Start one and invite someone.</p>';
   }
   async function board() {
@@ -44,8 +37,7 @@ window.CXGames = (() => {
     if (error) { el.innerHTML = `<h4>This week's top scores</h4><p class="cx-note">${X.esc(error.message)}</p>`; return; }
     const best = new Map(); (data || []).forEach((r) => { if (!best.has(r.user_id) || best.get(r.user_id).score < r.score) best.set(r.user_id, r); });
     const top = [...best.values()].sort((a, b) => b.score - a.score).slice(0, 8);
-    const pc = await pics(top.map((r) => r.user_id)); if (!$("#lb")) return;
-    el.innerHTML = `<h4>This week's top scores</h4>` + (top.length ? `<ol>${top.map((r, i) => `<li><b class="n">${i + 1}</b>${X.av(r.name, 30, pc.get(r.user_id))}<span>${X.esc(r.name)}${r.user_id === X.user.id ? " (you)" : ""}</span><b>${r.score}/10</b></li>`).join("")}</ol>` : '<p class="cx-note" style="padding:6px 0">No scores yet this week. Be first.</p>');
+    el.innerHTML = `<h4>This week's top scores</h4>` + (top.length ? `<ol>${top.map((r, i) => `<li><b class="n">${i + 1}</b>${X.av(r.name, 30)}<span>${X.esc(r.name)}${r.user_id === X.user.id ? " (you)" : ""}</span><b>${r.score}/10</b></li>`).join("")}</ol>` : '<p class="cx-note" style="padding:6px 0">No scores yet this week. Be first.</p>');
   }
 
   /* ------------------------------------------------ CLICKS */
@@ -190,5 +182,5 @@ window.CXGames = (() => {
     const el = $("#sv"); if (el) { el.textContent = error ? "Could not save the score: " + error.message : "Saved to this week's leaderboard."; el.classList.toggle("bad", !!error); }
   }
 
-  return { mount, stop };
+  return { mount, stop, confetti };
 })();
