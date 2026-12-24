@@ -20,7 +20,7 @@
   const NEED = { settings: ["key", "value"], nav: ["label", "link"], footer: ["column", "label", "link"] };
   async function get(k) {
     try {
-      const r = await fetch("https://docs.google.com/spreadsheets/d/" + S.sheetId + "/gviz/tq?tqx=out:csv&sheet=" + encodeURIComponent(TAB[k]));
+      const r = await fetch("https://docs.google.com/spreadsheets/d/" + S.sheetId + "/gviz/tq?tqx=out:csv&headers=1&sheet=" + encodeURIComponent(TAB[k]));
       if (!r.ok) return null; const t = await r.text();
       return /^\s*<(!doctype|html)/i.test(t) ? null : objs(t, NEED[k]);
     } catch (e) { return null; }
@@ -55,7 +55,8 @@
   let c = null; try { c = JSON.parse(localStorage.getItem(CK) || "null"); } catch (e) {}
   if (c) apply(c.d);
   text();
-  if (!D.isConfigured() || (c && Date.now() - c.t < S.cacheMinutes * 60000)) return;
+  const fresh = /[?&]refresh\b/.test(location.search);   /* add ?refresh to any page address to skip the 5-minute copy and re-read the sheet now */
+  if (!D.isConfigured() || (!fresh && c && Date.now() - c.t < S.cacheMinutes * 60000)) return;
   Promise.all([get("settings"), get("nav"), get("footer")]).then(([a, b, f]) => {
     const o = (c && c.d) || {}, d = { settings: a || o.settings || null, nav: b || o.nav || null, footer: f || o.footer || null };
     if (!a && !b && !f) return;

@@ -140,7 +140,7 @@
 
     try {
       const url = "https://docs.google.com/spreadsheets/d/" + S.sheetId +
-        "/gviz/tq?tqx=out:csv&sheet=" + encodeURIComponent(S.tabs[key]);
+        "/gviz/tq?tqx=out:csv&headers=1&sheet=" + encodeURIComponent(S.tabs[key]);
       const res = await fetch(url);
       if (!res.ok) throw new Error("HTTP " + res.status);
       const text = await res.text();
