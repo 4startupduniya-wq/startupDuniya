@@ -5,12 +5,12 @@
    ===================================================================== */
 window.USEFUL = {
   url: "https://aetyxpngagqkhfwtbqhw.supabase.co",   // Project URL: check it in Supabase > Project Settings > API
-  anonKey: "",        // paste the long "anon public" key here (Project Settings > API)
+  anonKey: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFldHl4cG5nYWdxa2hmd3RicWh3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODg1MjE3NjcsImV4cCI6MjEwNDA5Nzc2N30.esMsuBVcRfpYGwuDMWYiXeab_n-v_k96sVYrVLQBeGM",        // paste the long "anon public" key here (Project Settings > API)
   table: "sheet_data",   // the table that holds the sheet rows (columns: tab, row_num, data)
 
   /* sheet_data keeps every sheet tab in one table. Left = directory on this site, right = value of the "tab" column.
      Remove a line you do not want synced. */
-  tabs: { startups: "Startups" },
+  tabs: { startups: "ledger" },
   tabColumn: "tab",
   jsonColumn: "data",   // the column that holds each row's fields as JSON
 
