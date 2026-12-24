@@ -1,23 +1,27 @@
 /* =====================================================================
-   USEFUL STARTUPS SYNC (optional). Shows the startups stored in your usefulstartups Supabase
-   project inside the Startups directory of this site, live, with nothing to copy by hand.
-   It stays OFF until url, anonKey and table are all filled in.
+   USEFUL STARTUPS SYNC (optional). Shows what is stored in your usefulstartups Supabase project inside
+   this site, live, with nothing to copy by hand. It stays OFF until url, anonKey and table are filled in.
    Use only the ANON (public) key, never the service_role key.
    ===================================================================== */
 window.USEFUL = {
-  url: "https://aetyxpngagqkhfwtbqhw.supabase.co",            // e.g. "https://abcdxyz.supabase.co"   (Project URL of the usefulstartups project)
-  anonKey: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFldHl4cG5nYWdxa2hmd3RicWh3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODg1MjE3NjcsImV4cCI6MjEwNDA5Nzc2N30.esMsuBVcRfpYGwuDMWYiXeab_n-v_k96sVYrVLQBeGM",        // the long "anon public" key (Project Settings > API)
-  table: "",          // name of the table that holds the startups, e.g. "startups"
+  url: "https://aetyxpngagqkhfwtbqhw.supabase.co",   // Project URL: check it in Supabase > Project Settings > API
+  anonKey: "",        // paste the long "anon public" key here (Project Settings > API)
+  table: "sheet_data",   // the table that holds the sheet rows (columns: tab, row_num, data)
+
+  /* sheet_data keeps every sheet tab in one table. Left = directory on this site, right = value of the "tab" column.
+     Remove a line you do not want synced. */
+  tabs: { startups: "Startups" },
+  tabColumn: "tab",
+  jsonColumn: "data",   // the column that holds each row's fields as JSON
 
   /* Optional settings */
-  mode: "merge",      // "merge" = Google Sheet startups + Supabase startups (Sheet wins when the same name is in both)
-                      // "replace" = show only the Supabase startups
-  filter: "",         // optional row filter in Supabase format, e.g. "status=eq.published" or "approved=is.true"
-  orderBy: "",        // optional, e.g. "name.asc"
-  maxRows: 5000,      // safety limit
+  mode: "merge",      // "merge" = Google Sheet + Supabase rows (Sheet wins when the same name is in both); "replace" = only Supabase
+  filter: "",         // optional extra filter for Startups in Supabase format, e.g. "row_num=gt.1"
+  orderBy: "row_num.asc",
+  maxRows: 5000,
   cacheMinutes: 10,
-  /* If your column names differ from ours, map ours to yours. Left side = field on this site, right side = column in Supabase.
+  /* If the field names inside "data" differ from ours, map ours to theirs. Left = field on this site, right = key in data.
      Fields: name, tagline, description, sector, location, stage, funding, founded, website, linkedin, logo_url, tags, investors, founders, status
-     Example: map: { name: "company_name", logo_url: "logo", location: "city" }  */
+     Example: map: { name: "Company", location: "City" } */
   map: {}
 };

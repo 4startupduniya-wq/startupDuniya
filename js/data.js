@@ -87,23 +87,31 @@
   }
 
   /* ---------- optional second source: the usefulstartups Supabase project (js/useful-config.js) ---------- */
-  const usefulOn = () => { const u = window.USEFUL; return !!(u && u.url && u.anonKey && u.table); };
+  /* A directory is synced when js/useful-config.js has url, anonKey and table, and the directory is "startups" or is listed in USEFUL.tabs */
+  const usefulTab = (key) => { const u = window.USEFUL; if (!(u && u.url && u.anonKey && u.table)) return null; if (u.tabs && u.tabs[key]) return u.tabs[key]; return key === "startups" && !u.tabs ? "" : null; };
+  const usefulOn = (key) => usefulTab(key) !== null;
   const flat = (v) => (v == null ? "" : Array.isArray(v) ? v.join(", ") : typeof v === "object" ? "" : String(v).trim());
-  async function loadUseful() {
-    const u = window.USEFUL, ck = "sd_useful_" + u.url + "_" + u.table;
+  const isObj = (v) => v && typeof v === "object" && !Array.isArray(v);
+  async function loadUseful(key) {
+    const u = window.USEFUL, tab = usefulTab(key), ck = "sd_useful_" + u.url + "_" + u.table + "_" + key + "_" + tab;
     try { const hit = JSON.parse(sessionStorage.getItem(ck) || "null"); if (hit && Date.now() - hit.t < (u.cacheMinutes || 10) * 60000) return hit.rows; } catch (e) {}
-    const base = u.url.replace(/\/+$/, "") + "/rest/v1/" + encodeURIComponent(u.table) + "?select=*" + (u.filter ? "&" + u.filter : "") + (u.orderBy ? "&order=" + u.orderBy : ""), page = 1000, raw = [];
+    const q = [(tab ? (u.tabColumn || "tab") + "=eq." + encodeURIComponent(tab) : ""), (key === "startups" ? u.filter : (u.filters && u.filters[key])) || ""].filter(Boolean).join("&");
+    const base = u.url.replace(/\/+$/, "") + "/rest/v1/" + encodeURIComponent(u.table) + "?select=*" + (q ? "&" + q : "") + (u.orderBy ? "&order=" + u.orderBy : ""), page = 1000, raw = [];
     for (let from = 0; from < (u.maxRows || 5000); from += page) {
       const res = await fetch(base, { headers: { apikey: u.anonKey, Authorization: "Bearer " + u.anonKey, Range: from + "-" + (from + page - 1), "Range-Unit": "items" } });
       if (!res.ok) throw new Error("HTTP " + res.status + " " + (await res.text()).slice(0, 160));
       const part = await res.json(); raw.push(...part); if (part.length < page) break;
     }
     const map = u.map || {}, rev = {}; Object.keys(map).forEach((k) => { rev[map[k]] = k; });
-    const rows = [];
-    raw.forEach((r) => {
+    const jc = u.jsonColumn || "data", rows = [];
+    raw.forEach((r0) => {
+      /* sheet-style tables keep each row's fields in one JSON column ("data"): open it up so its keys become columns */
+      const r = isObj(r0[jc]) ? Object.assign({}, r0, r0[jc]) : r0; delete r[jc];
       const o = {};
-      Object.keys(r).forEach((k) => { const t = rev[k] || ALIAS[norm(k)] || norm(k); const v = flat(r[k]); if (t && (o[t] === undefined || o[t] === "")) o[t] = v; });
+      Object.keys(r).forEach((k) => { const tg = rev[k] || ALIAS[norm(k)] || norm(k); const v = flat(r[k]); if (tg && (o[tg] === undefined || o[tg] === "")) o[tg] = v; });
       if (!o.name) return;
+      const gates = ["visible", "approved"].filter((g) => o[g] !== undefined);
+      if (gates.length && !gates.every((g) => YES.includes((o[g] || "").toLowerCase()))) return;
       if (!o.tagline && o.description) { o.tagline = firstSentence(o.description); o._derived = "1"; }
       if (!o.added_on && (o.created_at || o.timestamp)) o.added_on = o.created_at || o.timestamp;
       o.source = "usefulstartups"; rows.push(o);
@@ -113,13 +121,13 @@
   }
   async function load(key) {
     const res = await loadSheet(key);
-    if (key !== "startups" || !usefulOn()) return res;
+    if (!usefulOn(key)) return res;
     try {
-      const extra = await loadUseful();
+      const extra = await loadUseful(key);
       if (window.USEFUL.mode === "replace") return { rows: extra, live: true };
       const have = new Set(res.rows.map((r) => keyOf(r.name)));
       return { rows: res.rows.concat(extra.filter((r) => !have.has(keyOf(r.name)))), live: res.live };
-    } catch (err) { console.warn("[StartupDuniya] usefulstartups sync failed:", err.message); return res; }
+    } catch (err) { console.warn("[StartupDuniya] usefulstartups sync failed (" + key + "):", err.message); return res; }
   }
   const keyOf = (s) => String(s || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
   async function loadSheet(key) {
