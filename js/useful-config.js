@@ -5,8 +5,8 @@
    Use only the ANON (public) key, never the service_role key.
    ===================================================================== */
 window.USEFUL = {
-  url: "",            // e.g. "https://abcdxyz.supabase.co"   (Project URL of the usefulstartups project)
-  anonKey: "",        // the long "anon public" key (Project Settings > API)
+  url: "https://aetyxpngagqkhfwtbqhw.supabase.co",            // e.g. "https://abcdxyz.supabase.co"   (Project URL of the usefulstartups project)
+  anonKey: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFldHl4cG5nYWdxa2hmd3RicWh3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODg1MjE3NjcsImV4cCI6MjEwNDA5Nzc2N30.esMsuBVcRfpYGwuDMWYiXeab_n-v_k96sVYrVLQBeGM",        // the long "anon public" key (Project Settings > API)
   table: "",          // name of the table that holds the startups, e.g. "startups"
 
   /* Optional settings */
